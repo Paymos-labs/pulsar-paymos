@@ -187,18 +187,23 @@ describe('Unauthenticated GET /v1/time Client', () => {
         err.problem.detail === 'Temporarily unavailable.'
     );
 
-    // Timeout
+    // Timeout (keep mock event loop alive while unref'd request timer fires on Node 20/22)
     const hangMock = createMockHttps(() => {
       // Never responds
     });
-    await assert.rejects(
-      () =>
-        client.fetchServerTime({
-          httpsModule: hangMock.httpsModule,
-          timeoutMs: 1000,
-        }),
-      (err) => err instanceof problem.PaymosTransportError && err.code === 'timeout'
-    );
+    const keepAlive = setTimeout(() => {}, 2500);
+    try {
+      await assert.rejects(
+        () =>
+          client.fetchServerTime({
+            httpsModule: hangMock.httpsModule,
+            timeoutMs: 1000,
+          }),
+        (err) => err instanceof problem.PaymosTransportError && err.code === 'timeout'
+      );
+    } finally {
+      clearTimeout(keepAlive);
+    }
 
     // Premature response abort event
     const abortedMock = createMockHttps((_req, cb) => {
