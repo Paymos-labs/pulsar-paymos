@@ -1,0 +1,68 @@
+{
+  "name": "paymos-tools",
+  "main": "./lib/main",
+  "version": "1.0.0",
+  "description": "Paymos crypto payment developer tools for Pulsar Editor: offline X-Webhook-Signature verification, HMAC-SHA256 signing snippets, Hosted Checkout URL validation, and anonymous /v1/time clock-skew checks.",
+  "author": "Paymos Labs <support@paymos.io>",
+  "license": "MIT",
+  "homepage": "https://paymos.io/docs/overview",
+  "repository": "https://github.com/Paymos-labs/pulsar-paymos",
+  "bugs": "https://github.com/Paymos-labs/pulsar-paymos/issues",
+  "engines": {
+    "atom": ">=1.0.0 <2.0.0"
+  },
+  "keywords": [
+    "paymos",
+    "pulsar",
+    "atom",
+    "crypto-payments",
+    "webhooks",
+    "hmac",
+    "stablecoins",
+    "usdt",
+    "usdc",
+    "snippets"
+  ],
+  "activationCommands": {
+    "atom-workspace": [
+      "paymos-tools:verify-webhook-selection",
+      "paymos-tools:check-api-time",
+      "paymos-tools:validate-checkout-url",
+      "paymos-tools:insert-webhook-snippet"
+    ]
+  },
+  "configSchema": {
+    "replayToleranceSeconds": {
+      "title": "Webhook Replay Tolerance (seconds)",
+      "description": "Maximum allowed clock skew between X-Webhook-Signature timestamp (t=) and local time (0 to 86400 seconds; default 300).",
+      "type": "integer",
+      "default": 300,
+      "minimum": 0,
+      "maximum": 86400,
+      "order": 1
+    },
+    "requestTimeoutMs": {
+      "title": "API Time Probe Timeout (ms)",
+      "description": "Timeout in milliseconds for unauthenticated GET https://api.paymos.io/v1/time reachability and clock-skew checks (1000 to 60000 ms).",
+      "type": "integer",
+      "default": 10000,
+      "minimum": 1000,
+      "maximum": 60000,
+      "order": 2
+    },
+    "clockSkewWarningSeconds": {
+      "title": "Clock Skew Warning Threshold (seconds)",
+      "description": "Show a warning notification if local clock skew against GET /v1/time exceeds this threshold (1 to 300 seconds).",
+      "type": "integer",
+      "default": 30,
+      "minimum": 1,
+      "maximum": 300,
+      "order": 3
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

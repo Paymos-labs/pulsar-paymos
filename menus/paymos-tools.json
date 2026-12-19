@@ -1,0 +1,51 @@
+{
+  "menu": [
+    {
+      "label": "Packages",
+      "submenu": [
+        {
+          "label": "Paymos Tools",
+          "submenu": [
+            {
+              "label": "Verify Webhook Selection",
+              "command": "paymos-tools:verify-webhook-selection"
+            },
+            {
+              "label": "Check API Server Time (/v1/time)",
+              "command": "paymos-tools:check-api-time"
+            },
+            {
+              "label": "Validate Hosted Checkout URL",
+              "command": "paymos-tools:validate-checkout-url"
+            },
+            {
+              "label": "Insert Webhook Verification Snippet",
+              "command": "paymos-tools:insert-webhook-snippet"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "context-menu": {
+    "atom-text-editor": [
+      {
+        "label": "Paymos Tools",
+        "submenu": [
+          {
+            "label": "Verify Webhook Selection",
+            "command": "paymos-tools:verify-webhook-selection"
+          },
+          {
+            "label": "Validate Hosted Checkout URL",
+            "command": "paymos-tools:validate-checkout-url"
+          },
+          {
+            "label": "Insert Webhook Verification Snippet",
+            "command": "paymos-tools:insert-webhook-snippet"
+          }
+        ]
+      }
+    ]
+  }
+}

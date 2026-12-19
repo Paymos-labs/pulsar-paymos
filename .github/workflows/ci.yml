@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['20', '22']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Verify zero external dependencies and valid package artifacts
+        run: |
+          node <<'EOF'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          if (pkg.name !== 'paymos-tools') throw new Error('Unexpected package name');
+          if (Object.keys(pkg.dependencies || {}).length !== 0) throw new Error('Runtime dependencies must be empty');
+          if (Object.keys(pkg.devDependencies || {}).length !== 0) throw new Error('Dev dependencies must be empty');
+          if (!pkg.engines || !pkg.engines.atom) throw new Error('Missing engines.atom');
+          const menus = JSON.parse(fs.readFileSync('menus/paymos-tools.json', 'utf8'));
+          if (!Array.isArray(menus.menu) || menus.menu.length === 0) throw new Error('Invalid menus/paymos-tools.json');
+          const cson = fs.readFileSync('snippets/paymos-tools.cson', 'utf8');
+          for (const prefix of ['paymos-sign', 'paymos-verify-webhook', 'paymos-create-invoice']) {
+            if (!cson.includes(`'prefix': '${prefix}'`)) throw new Error('Missing CSON snippet: ' + prefix);
+          }
+          console.log('Package, menu, and CSON snippet validation passed.');
+          EOF
+
+      - name: Run unit, conformance (20/20), and Pulsar lifecycle tests
+        run: node --test

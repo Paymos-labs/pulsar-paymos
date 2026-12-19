@@ -1,0 +1,88 @@
+'.source.js, .source.ts, .source.jsx, .source.tsx':
+  'Paymos HMAC-SHA256 Request Signer':
+    'prefix': 'paymos-sign'
+    'body': """
+      const crypto = require('crypto');
+
+      function signPaymosRequest({ apiKey, apiSecret, method, path, query = '', body = '', timestamp = Math.floor(Date.now() / 1000) }) {
+        const ts = String(timestamp);
+        const bodyHash = body && body.length > 0 ? crypto.createHash('sha256').update(body, 'utf8').digest('hex') : '';
+        const canonical = [ts, method.toUpperCase(), path, query, bodyHash].join('\\n');
+        const signature = crypto.createHmac('sha256', apiSecret).update(canonical, 'utf8').digest('base64');
+        return {
+          Authorization: 'HMAC-SHA256 ' + apiKey + ':' + signature,
+          'X-Request-Timestamp': ts,
+        };
+      }
+      $0
+    """
+
+  'Paymos Webhook Verifier (X-Webhook-Signature)':
+    'prefix': 'paymos-verify-webhook'
+    'body': """
+      const crypto = require('crypto');
+
+      function verifyPaymosWebhook(rawBody, signatureHeader, secret, toleranceSeconds = 300) {
+        if (typeof signatureHeader !== 'string' || typeof secret !== 'string' || !secret.trim()) return false;
+        let timestamp = null;
+        const signatures = [];
+        for (const part of signatureHeader.split(',')) {
+          const sep = part.indexOf('=');
+          if (sep < 1) return false;
+          const key = part.slice(0, sep);
+          const value = part.slice(sep + 1);
+          if (key === 't' && /^(?:0|[1-9]\\d*)$/.test(value) && timestamp === null) timestamp = Number(value);
+          else if (key === 'v1' && /^[0-9a-f]{64}$/.test(value)) signatures.push(value);
+          else return false;
+        }
+        if (timestamp === null || signatures.length === 0) return false;
+        if (Math.abs(Math.floor(Date.now() / 1000) - timestamp) > toleranceSeconds) return false;
+        const bodyBuf = Buffer.isBuffer(rawBody) ? rawBody : Buffer.from(rawBody, 'utf8');
+        const expected = crypto
+          .createHmac('sha256', Buffer.from(secret, 'utf8'))
+          .update(Buffer.concat([Buffer.from(String(timestamp) + '.', 'utf8'), bodyBuf]))
+          .digest();
+        let matched = false;
+        for (const hex of signatures) {
+          const candidate = Buffer.from(hex, 'hex');
+          if (candidate.length === expected.length && crypto.timingSafeEqual(expected, candidate)) matched = true;
+        }
+        return matched;
+      }
+      $0
+    """
+
+  'Paymos Create Invoice (POST /v1/invoices)':
+    'prefix': 'paymos-create-invoice'
+    'body': """
+      const crypto = require('crypto');
+
+      async function createPaymosInvoice() {
+        const apiKey = process.env.PAYMOS_API_KEY;
+        const apiSecret = process.env.PAYMOS_API_SECRET;
+        const path = '/v1/invoices';
+        const body = JSON.stringify({
+          project_id: '${1:prj_1}',
+          amount: '${2:47.00}',
+          currency: '${3:USD}',
+          external_order_id: '${4:order-1001}',
+        });
+        const timestamp = String(Math.floor(Date.now() / 1000));
+        const bodyHash = crypto.createHash('sha256').update(body, 'utf8').digest('hex');
+        const canonical = [timestamp, 'POST', path, '', bodyHash].join('\\n');
+        const signature = crypto.createHmac('sha256', apiSecret).update(canonical, 'utf8').digest('base64');
+
+        const response = await fetch('https://api.paymos.io' + path, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: 'HMAC-SHA256 ' + apiKey + ':' + signature,
+            'X-Request-Timestamp': timestamp,
+          },
+          body,
+        });
+        return response.json();
+      }
+      $0
+    """
